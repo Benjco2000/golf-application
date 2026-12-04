@@ -1,0 +1,25 @@
+# Seuils pour : iron
+# ⚠️ Valeurs de départ À CALIBRER en phase 4 (cf. docs/CRITERIA.md, docs/DECISIONS.md).
+# Format : ok = [min, max] ; warning = [min, max] (au-delà → fault) ; views = vues où le critère est mesurable.
+club: iron
+criteria:
+  tempo:
+    views: [face_on, dtl]
+    unit: ratio
+    ok: [2.7, 3.3]
+    warning: [2.3, 3.8]
+  early_extension:
+    views: [dtl]
+    unit: deg   # perte d'inclinaison du buste entre adresse et impact
+    ok: [0, 5]
+    warning: [0, 10]
+  head_stability:
+    views: [face_on]
+    unit: shoulder_width_ratio   # déplacement latéral de la tête / largeur d'épaules
+    ok: [0, 0.15]
+    warning: [0, 0.30]
+  chicken_wing:
+    views: [face_on]
+    unit: deg   # angle du coude avant à mi-traversée
+    ok: [160, 180]
+    warning: [145, 180]

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.json.key
+service_account*.json
+# pas de vidéos dans git
+*.mov
+*.mp4
+data/raw/
+data/processed/
+.ipynb_checkpoints/

@@ -1,0 +1,11 @@
+[project]
+name = "golf-application"
+version = "0.0.1"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pyyaml", "opencv-python", "mediapipe"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
