@@ -4,36 +4,45 @@ Statuts : ⬜ à faire · 🟨 en cours · ✅ fait
 
 Cible : usage personnel d'abord, puis application grand public.
 
-## Phase 0 — Cadrage et données 🟨
+## Phase 0 — Cadrage et données ✅
 - ✅ Critères d'analyse définis → `CRITERIA.md`
-- ✅ Protocole de prise de vue : 2 vues (face + axe), 240 fps → `CAPTURE_PROTOCOL.md`
+- ✅ Protocole de prise de vue : 1 vue par vidéo (face ou axe), 240 fps → `CAPTURE_PROTOCOL.md`
 - ✅ Structure du dépôt et de la documentation
-- ⬜ Premières vidéos sur Drive (`Mon Drive/Golf`), rangées `raw/<vue>/<club>/` (noms libres)
-- ⬜ Ingestion Drive → local/stockage (compte de service) + génération automatique de `metadata.csv`
+- ✅ Premières vidéos sur Drive (`Mon Drive/Golf/raw/<vue>/<club>/`, 27 vidéos le 04/12)
+- ✅ `metadata.csv` généré automatiquement (`pipeline/ingest.py`, `cli metadata`)
+- ✅ Téléchargement Drive par compte de service (`pipeline/drive.py`, non testé faute de compte de service)
+- ⬜ Re-déposer les vidéos en **original 240 fps** et **en filmant l'adresse** (cf. `CAPTURE_PROTOCOL.md`)
 
-## Phase 1 — Perception ⬜
-- ⬜ Normalisation (ffmpeg : rotation, fps, miroir gaucher)
-- ⬜ Pose 2D : MediaPipe en baseline ; RTMPose/ViTPose si précision insuffisante ; lissage temporel
-- ⬜ Détection des phases (adresse, takeaway, mi-montée, top, mi-descente, impact, mi-traversée, finish)
-  - v0 : heuristique sur la vitesse des poignets
-  - v1 : SwingNet (pré-entraîné GolfDB, cf. licence dans `DATA.md`), validé sur nos vidéos 240 fps
-- ⬜ Détection du club (manche + tête) : évaluer GolfPose ; sinon YOLO-pose affiné sur nos images
-- **Livrable** : notebook qui sort la vidéo avec squelette, club et phases en surimpression
+## Phase 1 — Perception 🟨
+- ✅ Normalisation ffmpeg (rotation, 1280 px max, miroir gaucher)
+- ✅ Pose 2D MediaPipe (backend Tasks + repli legacy), interpolation des trous, lissage Savitzky-Golay
+- ✅ Détection des 8 phases v0 (heuristique sur la trajectoire des mains, gère l'adresse absente)
+- ✅ Vidéo annotée + images clés (`overlay.py`)
+- ⬜ Valider les phases sur 30–50 vidéos (images clés annotées à la main, cf. `DATA.md`)
+- ⬜ Détection des phases v1 : SwingNet (GolfDB) si l'heuristique ne suffit pas
+- ⬜ Détection du club : évaluer GolfPose ; sinon YOLO-pose affiné (débloque plan, lag, toe-up exact)
 
-## Phase 2 — Métriques et règles ⬜
-- ⬜ Une fonction par critère → `CriterionResult` (valeur, seuil, statut, confiance, image)
-- ⬜ Seuils par club dans `rules/*.yaml`
-- ⬜ Critère non mesurable dans la vue fournie → statut `not_evaluated`
+## Phase 2 — Métriques et règles 🟨
+- ✅ 11 critères implémentés sur la pose seule, 6 en attente (cf. `CRITERIA.md`)
+- ✅ Seuils par club (`rules/*.yaml`), sens des mesures (`rules/criteria_catalog.yaml`)
+- ✅ `not_evaluated` explicite (mauvaise vue, phase absente, confiance faible, timing indisponible)
+- ⬜ Implémenter `alignment`, `turn_at_top` ; `sequence` dès que des vidéos 240 fps réelles sont dispo
 
-## Phase 3 — Feedback LLM ⬜
-- ⬜ Entrée : JSON des résultats + 4 images clés annotées (adresse, top, impact, finish)
-- ⬜ Sortie : 1–2 défauts prioritaires, explication, 1 exercice par défaut, points forts
-- ⬜ Garde-fou : le LLM ne contredit jamais les métriques ; seul le grip est jugé par le LLM visuel
+## Phase 3 — Feedback LLM 🟨
+- ✅ Le LLM reçoit `analysis.json` enrichi (libellé, mesure, sens de l'écart) + images clés
+- ✅ Il explique **comment corriger** chaque écart (consigne, moment du swing, sensation, exercice) ; 2 axes max
+- ✅ Garde-fous dans `feedback/system_prompt_fr.md` : pas de mesure inventée, pas de statut contredit
+- ⬜ Premier essai réel avec clé API et relecture des retours
+- ⬜ Grip : jugé par le LLM visuel sur l'image d'adresse (nécessite l'adresse filmée)
 
-## Phase 4 — Évaluation ⬜ (continue)
+## Phase 4 — Évaluation et calibration ⬜ (continue)
 - ⬜ Jeu de test annoté critère par critère (cf. `DATA.md`)
-- ⬜ Accord règles / annotateur par critère ; calibration des seuils
+- ⬜ Accord règles / annotateur par critère ; calibration manuelle des seuils
 - ⬜ Suivi d'expériences (MLflow)
+- ⬜ **Amélioration : seuils appris par un modèle.** Une fois assez de swings annotés (défaut oui/non par critère),
+  apprendre les seuils au lieu de les fixer à la main : régression logistique ou arbre de décision par critère
+  (interprétables → le seuil appris reste lisible et se reporte dans `rules/*.yaml`), éventuellement par club et
+  par niveau. Plus tard, avec des données de balle (cf. CaddieSet), relier les mesures à la trajectoire.
 
 ## Phase 5 — Backend ⬜
 - ⬜ FastAPI, traitement asynchrone : upload → stockage → worker → résultats
@@ -41,7 +50,8 @@ Cible : usage personnel d'abord, puis application grand public.
 
 ## Phase 6 — App mobile ⬜
 - ⬜ React Native (Expo) ou Flutter — à décider
-- ⬜ Prise de vue guidée, choix du club, upload, résultats (vidéo + squelette, image par image), historique
+- ⬜ Prise de vue guidée, choix du club et de la vue, upload, résultats (vidéo + squelette, image par image), historique
+- ⬜ Lire le fichier ralenti **original** (240 fps) depuis la photothèque, jamais la version exportée
 
 ## Phase 7 — V2 ⬜
 - ⬜ Angles quelconques (pose 3D par lifting)

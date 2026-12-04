@@ -1,1 +1,1 @@
-Phase à venir — voir docs/PLAN.md
+Notebooks au format Databricks (`# COMMAND ----------`), aussi exécutables en local (cellules `# %%`).

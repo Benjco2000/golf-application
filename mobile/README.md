@@ -1,1 +1,1 @@
-Phase à venir — voir docs/PLAN.md
+Phase 6 — voir docs/PLAN.md

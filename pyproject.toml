@@ -1,11 +1,27 @@
 [project]
 name = "golf-application"
-version = "0.0.1"
+version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["numpy", "pyyaml", "opencv-python", "mediapipe"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "pandas",
+    "opencv-python-headless",
+    "mediapipe",
+]
 
 [project.optional-dependencies]
+llm = ["anthropic"]
+drive = ["google-api-python-client", "google-auth"]
 dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pipeline"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

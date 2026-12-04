@@ -1,0 +1,99 @@
+# Catalogue des critères : libellés et sens des mesures (commun à tous les clubs).
+# Utilisé par le moteur de règles (vues) et par le LLM (pour interpréter les valeurs).
+# Les SEUILS sont dans rules/<club>.yaml.
+
+tempo:
+  label: Tempo
+  views: [face_on, dtl]
+  measure: Durée du backswing / durée du downswing
+  too_high: Backswing trop lent ou descente précipitée en fin
+  too_low: Backswing trop rapide / précipité
+
+address_posture:
+  label: Posture à l'adresse
+  views: [dtl]
+  measure: Inclinaison du buste vers l'avant à l'adresse (degrés depuis la verticale)
+  too_high: Buste trop penché vers la balle
+  too_low: Buste trop droit, pas assez penché depuis les hanches
+
+stance_width:
+  label: Largeur de stance
+  views: [face_on]
+  measure: Écart entre les chevilles / largeur des épaules
+  too_high: Pieds trop écartés (rotation des hanches freinée)
+  too_low: Pieds trop serrés (base instable)
+
+head_stability:
+  label: Stabilité de la tête
+  views: [face_on]
+  measure: Déplacement latéral maximal de la tête jusqu'à l'impact / largeur de stance
+  too_high: La tête bouge latéralement (point bas du swing variable)
+  too_low: ""
+
+sway:
+  label: Sway (montée)
+  views: [face_on]
+  measure: Déplacement latéral du bassin vers l'arrière entre adresse et top / largeur de stance
+  too_high: Le bassin glisse vers l'arrière au lieu de tourner
+  too_low: Le bassin part vers la cible à la montée (reverse pivot)
+
+slide:
+  label: Slide (descente)
+  views: [face_on]
+  measure: Position de la hanche avant par rapport au pied avant à l'impact / largeur de stance
+  too_high: Les hanches glissent vers la cible au lieu de tourner
+  too_low: Pas assez de transfert vers le pied avant à l'impact
+
+takeaway_one_piece:
+  label: Takeaway d'un bloc
+  views: [face_on]
+  measure: Variation de l'angle du triangle épaules-bras entre adresse et takeaway (degrés)
+  too_high: Les bras/mains partent seuls, le triangle se déforme
+  too_low: ""
+
+trail_elbow:
+  label: Coude arrière au top
+  views: [dtl]
+  measure: Hauteur du coude arrière par rapport à l'épaule arrière au top (en longueurs de buste)
+  too_high: Coude arrière décollé ("flying elbow")
+  too_low: ""
+
+early_extension:
+  label: Maintien des angles (early extension)
+  views: [dtl]
+  measure: Perte d'inclinaison du buste entre la référence (adresse, sinon top) et l'impact (degrés)
+  too_high: Se relève à la descente, bassin qui avance vers la balle
+  too_low: Plonge vers la balle (gagne de l'inclinaison)
+
+chicken_wing:
+  label: Bras avant après l'impact
+  views: [face_on]
+  measure: Angle du coude avant juste après l'impact (180 = bras tendu)
+  too_high: ""
+  too_low: Le coude avant plie ("aile de poulet")
+
+finish_balance:
+  label: Équilibre au finish
+  views: [face_on]
+  measure: Position du bassin par rapport au pied avant au finish (0 = au-dessus du pied avant)
+  too_high: Bassin au-delà du pied avant (déséquilibre vers la cible)
+  too_low: Poids resté sur le pied arrière
+
+alignment:
+  label: Alignement
+  views: [dtl]
+grip:
+  label: Grip
+  views: [face_on]
+turn_at_top:
+  label: Rotation au top
+  views: [face_on, dtl]
+swing_plane:
+  label: Plan de swing
+  views: [dtl]
+lag:
+  label: Lag (retard)
+  views: [face_on]
+sequence:
+  label: Séquence cinématique
+  views: [face_on]

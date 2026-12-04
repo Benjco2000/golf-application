@@ -1,16 +1,134 @@
-"""Phase 0/1 — Download from Google Drive and normalize videos (rotation, fps, left-handed mirror)."""
+"""Phase 0 — Inventory videos, build metadata.csv, normalize videos.
+
+Expected layout (folder names are tolerant, see VIEW_ALIASES / CLUB_ALIASES):
+    <raw_root>/<view>/<club>/<any file name>.MOV
+"""
 from __future__ import annotations
 
+import csv
+import json
+import subprocess
+from dataclasses import asdict, fields
 from pathlib import Path
 
-from .schemas import VideoMeta
+from .schemas import ClubType, Handedness, View, VideoMeta
+
+VIDEO_EXTENSIONS = {".mov", ".mp4", ".m4v"}
+
+VIEW_ALIASES = {
+    View.FACE_ON: {"face_on", "face on", "faceon", "face-on", "fo", "de face", "face"},
+    View.DTL: {"dtl", "down the line", "down_the_line", "down-the-line", "dans l'axe", "axe"},
+}
+CLUB_ALIASES = {
+    ClubType.DRIVER: {"driver", "drive"},
+    ClubType.WOOD: {"wood", "woods", "bois", "hybrid", "hybride", "hybrides"},
+    ClubType.IRON: {"iron", "irons", "fer", "fers"},
+}
 
 
-def download_from_drive(folder_id: str, dest: Path) -> list[Path]:
-    """Download raw videos from the Drive folder (service account). TODO phase 0."""
-    raise NotImplementedError
+def _match(name: str, aliases: dict):
+    key = name.strip().lower()
+    for value, names in aliases.items():
+        if key in names:
+            return value
+    return None
 
 
-def normalize(src: Path, meta: VideoMeta, dest: Path) -> Path:
-    """ffmpeg: apply rotation metadata, keep native fps, mirror if left-handed. TODO phase 1."""
-    raise NotImplementedError
+def probe(video: Path) -> dict:
+    """Read fps, frame count, duration, rotation and capture time with ffprobe."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
+         "-show_entries", "stream=avg_frame_rate,nb_read_packets,width,height:stream_side_data=rotation"
+         ":format=duration:format_tags", "-of", "json", str(video)],
+        capture_output=True, text=True, check=True).stdout
+    info = json.loads(out)
+    stream, fmt = info["streams"][0], info["format"]
+    tags = {k.lower(): v for k, v in fmt.get("tags", {}).items()}
+    num, den = stream["avg_frame_rate"].split("/")
+    fps = float(num) / float(den) if float(den) else 0.0
+    rotation = next((sd.get("rotation") for sd in stream.get("side_data_list", []) if "rotation" in sd), 0)
+    # iPhone: "full-frame-rate-playback-intent = 0" marks a slow-motion clip. If such a clip is
+    # stored at < 100 fps, it was exported with the slow-down baked in (real timing lost).
+    slowmo = tags.get("com.apple.quicktime.full-frame-rate-playback-intent") == "0"
+    return {
+        "fps": round(fps, 3),
+        "n_frames": int(stream.get("nb_read_packets", 0)),
+        "duration_s": round(float(fmt.get("duration", 0)), 3),
+        "width": stream.get("width"), "height": stream.get("height"), "rotation": rotation,
+        # Apple's creationdate = real capture time; creation_time can be the export time.
+        "capture_time": tags.get("com.apple.quicktime.creationdate") or tags.get("creation_time"),
+        "slowmo_rendered": slowmo and fps < 100,
+    }
+
+
+def scan(raw_root: Path) -> tuple[list[VideoMeta], list[str]]:
+    """Walk <raw_root>/<view>/<club>/ and return (metadata, warnings)."""
+    metas, warnings = [], []
+    for video in sorted(p for p in raw_root.rglob("*") if p.suffix.lower() in VIDEO_EXTENSIONS):
+        rel = video.relative_to(raw_root)
+        if len(rel.parts) != 3:
+            warnings.append(f"Ignorée (attendu <vue>/<club>/fichier) : {rel}")
+            continue
+        view, club = _match(rel.parts[0], VIEW_ALIASES), _match(rel.parts[1], CLUB_ALIASES)
+        if view is None or club is None:
+            warnings.append(f"Ignorée (vue ou club non reconnu) : {rel}")
+            continue
+        p = probe(video)
+        video_id = f"{view.value}_{club.value}_{video.stem}"
+        meta = VideoMeta(video_id=video_id, swing_id=video_id, file_name=video.name, path=str(rel),
+                         view=view, club=club, fps=p["fps"], n_frames=p["n_frames"],
+                         duration_s=p["duration_s"], capture_time=p["capture_time"],
+                         slowmo_rendered=p["slowmo_rendered"])
+        if meta.slowmo_rendered:
+            warnings.append(f"Ralenti converti en {p['fps']:.0f} fps (timing réel perdu, tempo non évalué) : {rel}")
+        elif p["fps"] < 120:
+            warnings.append(f"Vidéo à {p['fps']:.0f} fps (< 120) : {rel}")
+        metas.append(meta)
+    return metas, warnings
+
+
+CSV_FIELDS = [f.name for f in fields(VideoMeta)]
+
+
+def write_metadata(metas: list[VideoMeta], csv_path: Path, keep_manual: bool = True) -> None:
+    """Write metadata.csv. Manual edits of handedness/player in an existing CSV are preserved."""
+    manual = {}
+    if keep_manual and csv_path.exists():
+        manual = {r["video_id"]: r for r in read_metadata_rows(csv_path)}
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        w.writeheader()
+        for m in metas:
+            row = {k: (v.value if hasattr(v, "value") else v) for k, v in asdict(m).items()}
+            if m.video_id in manual:
+                for k in ("handedness", "player"):
+                    row[k] = manual[m.video_id].get(k) or row[k]
+            w.writerow(row)
+
+
+def read_metadata_rows(csv_path: Path) -> list[dict]:
+    with open(csv_path, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def read_metadata(csv_path: Path) -> list[VideoMeta]:
+    metas = []
+    for r in read_metadata_rows(csv_path):
+        metas.append(VideoMeta(
+            video_id=r["video_id"], swing_id=r["swing_id"], file_name=r["file_name"], path=r["path"],
+            view=View(r["view"]), club=ClubType(r["club"]), fps=float(r["fps"]), n_frames=int(r["n_frames"]),
+            duration_s=float(r["duration_s"]), capture_time=r.get("capture_time") or None,
+            slowmo_rendered=r.get("slowmo_rendered") == "True",
+            handedness=Handedness(r.get("handedness") or "right"), player=r.get("player") or "benjamin"))
+    return metas
+
+
+def normalize(src: Path, dst: Path, mirror: bool = False, max_height: int = 1280) -> Path:
+    """Apply rotation, downscale to max_height (keeps fps), mirror left-handed golfers, drop audio."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    vf = f"scale=-2:'min({max_height},ih)'" + (",hflip" if mirror else "")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", vf, "-an",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(dst)],
+                   check=True)
+    return dst

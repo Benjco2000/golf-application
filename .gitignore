@@ -10,3 +10,5 @@ service_account*.json
 data/raw/
 data/processed/
 .ipynb_checkpoints/
+data/out/
+*.npz

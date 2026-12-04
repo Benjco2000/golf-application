@@ -2,47 +2,55 @@
 
 ## Source
 - Google Drive : `Mon Drive/Golf` (id dossier `1k3vCpFU8uM44YmLYjyMUYlpvqUQqDalp`).
-- Ingestion via l'API Drive (compte de service). **Aucune vidéo dans git.**
+- Récupération : téléchargement manuel du dossier `raw` (zip) ou `pipeline/drive.py` (compte de service).
+- **Aucune vidéo dans git.**
 
-## Organisation proposée sur le Drive
+## Organisation sur le Drive
 ```
 Golf/
-├── raw/
-│   ├── face_on/{driver,wood,iron}/
-│   └── dtl/{driver,wood,iron}/
-└── metadata.csv
+└── raw/
+    ├── face on/{driver,wood,iron}/
+    └── down the line/{driver,wood,iron}/
 ```
-Gabarit : [`data/metadata_template.csv`](../data/metadata_template.csv).
-Une ligne par vidéo ; les deux vues d'un même swing partagent un `swing_id`.
+Noms de dossiers tolérés (`pipeline/ingest.py`) : vue = `face on`, `face_on`, `fo`… / `down the line`, `dtl`… ;
+club = `driver` / `wood`, `bois`, `hybride` / `iron`, `fer`, `fers`. Noms de fichiers libres.
 
-**`metadata.csv` est généré automatiquement** (script d'ingestion, phase 0) — rien à saisir à la main :
-- chemin `raw/<vue>/<club>/` → `view`, `club` (**seule contrainte : le bon dossier**)
-- noms de fichiers libres (`IMG_1234.MOV` convient) → `file_name`, `video_id` (dérivé du nom + chemin)
-- ffprobe sur la vidéo → `date` (creation_time), `fps` réel (alerte si < 240)
-- `swing_id` : une vidéo `face_on` et une vidéo `dtl` du même club dont les horodatages diffèrent de ≤ 5 s
-  forment un même swing ; sinon la vidéo a son propre `swing_id`
-- `club_detail` : vide (non requis en V1, renseignable à la main dans le CSV)
-- non déductibles, valeurs par défaut : `handedness=right`, `player=benjamin` (modifiables dans le CSV)
+## metadata.csv (généré, `python -m pipeline.cli metadata`)
+| Colonne | Origine |
+|---|---|
+| `video_id` | `<vue>_<club>_<nom du fichier>` |
+| `swing_id` | = `video_id` (une vidéo = un swing) |
+| `view`, `club` | dossiers |
+| `fps`, `n_frames`, `duration_s` | ffprobe |
+| `capture_time` | tag Apple `creationdate` (heure réelle de tournage), sinon `creation_time` |
+| `slowmo_rendered` | ralenti iPhone stocké à < 100 fps → timing réel perdu |
+| `handedness`, `player` | défaut `right` / `benjamin` ; modifiables dans le CSV (conservés à la régénération) |
 
-Une vidéo hors de `raw/<vue>/<club>/` est signalée et non ingérée.
+Une vidéo hors de `<vue>/<club>/` est signalée et ignorée.
+
+## Sorties (`data/out/<video_id>/`)
+`normalized.mp4`, `pose.npz`, `annotated.mp4`, `keyframes/*.jpg`, `sheet.jpg`, `analysis.json`,
+`prompt.md` / `feedback.md` (cf. README).
 
 ## Annotation : quoi, quand, avec quoi
-
 Il n'y a **pas** d'étiquette globale « bon / mauvais geste ».
 
 | Annotation | Phase | Volume | Outil |
 |---|---|---|---|
-| Métadonnées (vue, club, fps, main, niveau) | 0 | toutes les vidéos | `metadata.csv` **généré** depuis dossiers + ffprobe |
-| Images clés des 8 phases | 1 | 30–50 vidéos (validation) | notebook de navigation image par image, ou CVAT |
-| Points du club (grip, bas du manche, tête) | 1 | 200–500 images, **seulement si GolfPose ne suffit pas** | CVAT (interpolation vidéo) |
-| Défauts critère par critère (`ok` / `ko` / `na`) | 4 | 50+ swings | tableau `swing_id × critère` |
+| Métadonnées | 0 | toutes | **généré** |
+| Images clés des 8 phases | 1 | 30–50 vidéos (validation) | lire le n° d'image dans `annotated.mp4`, noter dans un CSV |
+| Points du club (grip, manche, tête) | 1 | 200–500 images, **seulement si GolfPose ne suffit pas** | CVAT |
+| Défauts critère par critère (`ok` / `ko` / `na`) | 4 | 50+ swings | tableau `video_id × critère` |
 
-L'annotation critère par critère sert à **évaluer et calibrer** les règles, pas à entraîner un modèle (V1).
+L'annotation critère par critère sert d'abord à **évaluer et calibrer** les règles, puis à **apprendre les seuils**
+(cf. `PLAN.md`, phase 4).
 
 ## Datasets open source
 
 | Dataset | Contenu | Usage prévu | Licence / point d'attention |
 |---|---|---|---|
-| **GolfDB** (McNally et al., CVPRW 2019) | 1 400 swings (pros, YouTube), 8 phases annotées, bbox, type de club, vue (FO/DTL), sexe | Entraîner / pré-entraîner la détection de phases (SwingNet) | Code sous **CC BY-NC 4.0** (non commercial). Vérifier les termes des données. OK pour le prototype ; à ré-entraîner sur nos données avant toute commercialisation. |
-| **CaddieSet** (Jung et al., CVPRW 2025) | Joints par phase + infos balle ; 15 métriques métier | Inspiration pour les métriques ; comparaison de distributions | Licence à vérifier (github.com/damilab/CaddieSet) |
-| **GolfPose / GolfSwing** (ICPR 2024) | Pose golfeur + club (2D/3D), modèles HRNet/ViTPose affinés | Détection du club sans annotation maison | Disponibilité des poids et licence à vérifier |
+| **GolfDB** (McNally et al., CVPRW 2019) | 1 400 swings, 8 phases annotées, bbox, club, vue | Valider / remplacer l'heuristique de phases (SwingNet) | Code **CC BY-NC 4.0** (non commercial) : prototype OK, ré-entraîner avant commercialisation |
+| **CaddieSet** (Jung et al., CVPRW 2025) | Joints par phase + données balle ; 15 métriques métier | Inspiration métriques ; lien posture ↔ trajectoire | Licence à vérifier (github.com/damilab/CaddieSet) |
+| **GolfPose / GolfSwing** (ICPR 2024) | Pose golfeur + club (2D/3D) | Détection du club sans annotation maison | Disponibilité des poids et licence à vérifier |
+
+Modèle de pose : **MediaPipe Pose** (Apache 2.0, compatible usage commercial).
