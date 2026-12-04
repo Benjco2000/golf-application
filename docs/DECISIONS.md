@@ -29,6 +29,14 @@ Format : date — titre · Contexte · Décision · Conséquences · Statut (`Ac
 - **Contexte** : l'utilisateur ne dépose que des vidéos ; une saisie manuelle serait source d'oublis et d'erreurs.
 - **Décision** : le script d'ingestion déduit vue/club du chemin, date/club/swing_id du nom, fps via ffprobe ; main et joueur par défaut.
 - **Conséquences** : la convention de rangement et de nommage (`CAPTURE_PROTOCOL.md`, `DATA.md`) devient obligatoire ; fichiers incohérents rejetés.
+- **Statut** : Remplacée par « Noms de fichiers libres » (2026-12-04)
+
+## 2026-12-04 — Noms de fichiers libres
+- **Contexte** : renommer chaque vidéo est une contrainte inutile (et irréaliste pour le grand public).
+- **Décision** : seul le dossier `raw/<vue>/<club>/` est requis. Date et fps viennent de ffprobe ;
+  l'appariement face/axe se fait par horodatage (≤ 5 s, même club). `club_detail` abandonné en V1.
+- **Conséquences** : dépendance à la date de création des vidéos (à vérifier qu'elle survit à l'upload Drive) ;
+  appariement ambigu possible si plusieurs swings en rafale → à surveiller.
 - **Statut** : Active
 
 ## 2026-12-04 — Documentation toujours à jour

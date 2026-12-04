@@ -20,6 +20,8 @@ Objectif : des vidéos homogènes, pour que les mesures soient comparables d'un 
 ## Tenue
 - Vêtements près du corps de préférence, couleur contrastée avec le fond.
 
-## Nommage conseillé
-`AAAAMMJJ_<vue>_<club>_<n>.mov` — ex. `20261204_dtl_iron7_01.mov`
-(les métadonnées complètes vont dans `metadata.csv`, cf. `DATA.md`).
+## Rangement
+Noms de fichiers libres (ceux du téléphone conviennent). Seule contrainte : déposer chaque vidéo dans
+`raw/<face_on|dtl>/<driver|wood|iron>/` (cf. `DATA.md`).
+Pour associer les deux vues d'un même swing, lancer les deux enregistrements à quelques secondes
+d'intervalle (idéalement deux téléphones simultanément).

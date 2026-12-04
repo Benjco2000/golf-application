@@ -16,12 +16,15 @@ Gabarit : [`data/metadata_template.csv`](../data/metadata_template.csv).
 Une ligne par vidéo ; les deux vues d'un même swing partagent un `swing_id`.
 
 **`metadata.csv` est généré automatiquement** (script d'ingestion, phase 0) — rien à saisir à la main :
-- chemin `raw/<vue>/<club>/` → `view`, `club`
-- nom `AAAAMMJJ_<vue>_<club_detail>_<n>.mov` → `date`, `club_detail`, `swing_id` (= date + club_detail + n)
-- ffprobe sur la vidéo → `fps` réel (alerte si < 240)
+- chemin `raw/<vue>/<club>/` → `view`, `club` (**seule contrainte : le bon dossier**)
+- noms de fichiers libres (`IMG_1234.MOV` convient) → `file_name`, `video_id` (dérivé du nom + chemin)
+- ffprobe sur la vidéo → `date` (creation_time), `fps` réel (alerte si < 240)
+- `swing_id` : une vidéo `face_on` et une vidéo `dtl` du même club dont les horodatages diffèrent de ≤ 5 s
+  forment un même swing ; sinon la vidéo a son propre `swing_id`
+- `club_detail` : vide (non requis en V1, renseignable à la main dans le CSV)
 - non déductibles, valeurs par défaut : `handedness=right`, `player=benjamin` (modifiables dans le CSV)
 
-Si chemin et nom se contredisent, le fichier est signalé et non ingéré.
+Une vidéo hors de `raw/<vue>/<club>/` est signalée et non ingérée.
 
 ## Annotation : quoi, quand, avec quoi
 
@@ -29,7 +32,7 @@ Il n'y a **pas** d'étiquette globale « bon / mauvais geste ».
 
 | Annotation | Phase | Volume | Outil |
 |---|---|---|---|
-| Métadonnées (vue, club, fps, main, niveau) | 0 | toutes les vidéos | `metadata.csv` **généré** depuis dossiers + noms + ffprobe |
+| Métadonnées (vue, club, fps, main, niveau) | 0 | toutes les vidéos | `metadata.csv` **généré** depuis dossiers + ffprobe |
 | Images clés des 8 phases | 1 | 30–50 vidéos (validation) | notebook de navigation image par image, ou CVAT |
 | Points du club (grip, bas du manche, tête) | 1 | 200–500 images, **seulement si GolfPose ne suffit pas** | CVAT (interpolation vidéo) |
 | Défauts critère par critère (`ok` / `ko` / `na`) | 4 | 50+ swings | tableau `swing_id × critère` |
