@@ -25,6 +25,12 @@ Format : date — titre · Contexte · Décision · Conséquences · Statut (`Ac
 - **Décision** : utiliser GolfDB / GolfPose pour prototyper ; prévoir un ré-entraînement sur données propres avant commercialisation.
 - **Statut** : Active
 
+## 2026-12-04 — metadata.csv généré, pas saisi
+- **Contexte** : l'utilisateur ne dépose que des vidéos ; une saisie manuelle serait source d'oublis et d'erreurs.
+- **Décision** : le script d'ingestion déduit vue/club du chemin, date/club/swing_id du nom, fps via ffprobe ; main et joueur par défaut.
+- **Conséquences** : la convention de rangement et de nommage (`CAPTURE_PROTOCOL.md`, `DATA.md`) devient obligatoire ; fichiers incohérents rejetés.
+- **Statut** : Active
+
 ## 2026-12-04 — Documentation toujours à jour
 - **Décision** : tout changement de décision met à jour `docs/` dans le même commit (cf. `CLAUDE.md`).
 - **Statut** : Active

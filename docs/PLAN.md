@@ -8,8 +8,8 @@ Cible : usage personnel d'abord, puis application grand public.
 - ✅ Critères d'analyse définis → `CRITERIA.md`
 - ✅ Protocole de prise de vue : 2 vues (face + axe), 240 fps → `CAPTURE_PROTOCOL.md`
 - ✅ Structure du dépôt et de la documentation
-- ⬜ Premières vidéos sur Drive (`Mon Drive/Golf`) + `metadata.csv` rempli
-- ⬜ Ingestion Drive → local/stockage (compte de service)
+- ⬜ Premières vidéos sur Drive (`Mon Drive/Golf`), rangées `raw/<vue>/<club>/` et nommées selon la convention
+- ⬜ Ingestion Drive → local/stockage (compte de service) + génération automatique de `metadata.csv`
 
 ## Phase 1 — Perception ⬜
 - ⬜ Normalisation (ffmpeg : rotation, fps, miroir gaucher)
