@@ -8,6 +8,7 @@ from typing import Optional
 import cv2
 import numpy as np
 
+from .ingest import ffmpeg_exe
 from .pose import SKELETON
 from .schemas import SwingEvent
 
@@ -69,7 +70,7 @@ def render(video: Path, kp: np.ndarray, events: dict[SwingEvent, Optional[int]],
     if writer:
         writer.release()
         # re-encode to H.264 so it plays everywhere (browser, phone)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(tmp), "-c:v", "libx264", "-preset", "veryfast",
+        subprocess.run([ffmpeg_exe(), "-v", "error", "-y", "-i", str(tmp), "-c:v", "libx264", "-preset", "veryfast",
                         "-crf", "23", "-pix_fmt", "yuv420p", str(out_dir / "annotated.mp4")], check=True)
         tmp.unlink()
     return keyframes

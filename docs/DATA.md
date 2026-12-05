@@ -21,7 +21,7 @@ club = `driver` / `wood`, `bois`, `hybride` / `iron`, `fer`, `fers`. Noms de fic
 | `video_id` | `<vue>_<club>_<nom du fichier>` |
 | `swing_id` | = `video_id` (une vidéo = un swing) |
 | `view`, `club` | dossiers |
-| `fps`, `n_frames`, `duration_s` | ffprobe |
+| `fps`, `n_frames`, `duration_s` | lecture du fichier (PyAV) |
 | `capture_time` | tag Apple `creationdate` (heure réelle de tournage), sinon `creation_time` |
 | `slowmo_rendered` | ralenti iPhone stocké à < 100 fps → timing réel perdu |
 | `handedness`, `player` | défaut `right` / `benjamin` ; modifiables dans le CSV (conservés à la régénération) |

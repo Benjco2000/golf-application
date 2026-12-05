@@ -104,3 +104,10 @@ Format : date — titre · Contexte · Décision · Conséquences · Statut (`Ac
 - **Conséquences** : valide l'ergonomie et le contrat `analysis.json` ; jetable, ne remplace ni le backend (phase 5)
   ni l'app mobile (phase 6).
 - **Statut** : Active
+
+## 2026-12-05 — Plus de dépendance système à ffmpeg/ffprobe
+- **Contexte** : sur Windows, `ffprobe` absent du PATH → `FileNotFoundError` à l'envoi d'une vidéo.
+- **Décision** : métadonnées lues avec **PyAV** (`av`), encodage avec le ffmpeg fourni par **imageio-ffmpeg**
+  (ou celui du PATH s'il existe). Tout s'installe avec `pip install -e .`.
+- **Conséquences** : installation identique sous Windows, macOS, Linux (et plus tard dans un conteneur backend).
+- **Statut** : Active

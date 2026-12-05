@@ -12,12 +12,11 @@ Vidéo → normalisation → pose 2D (MediaPipe) → phases du swing → métriq
 
 ## Tester (phases 0 → 3)
 
-### 1. Installer (Python 3.12 recommandé)
+### 1. Installer (Python 3.12 ou 3.13, Windows / macOS / Linux — rien d'autre à installer)
 ```bash
 git clone https://github.com/Benjco2000/golf-application && cd golf-application
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[llm,app,dev]"
-brew install ffmpeg        # ou apt install ffmpeg — ffmpeg/ffprobe doivent être dans le PATH
 pytest -q                  # tests unitaires
 ```
 

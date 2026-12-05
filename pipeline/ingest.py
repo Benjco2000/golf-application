@@ -1,12 +1,14 @@
 """Phase 0 — Inventory videos, build metadata.csv, normalize videos.
 
+No system install needed: metadata via PyAV, ffmpeg via imageio-ffmpeg (both pip packages).
+
 Expected layout (folder names are tolerant, see VIEW_ALIASES / CLUB_ALIASES):
     <raw_root>/<view>/<club>/<any file name>.MOV
 """
 from __future__ import annotations
 
 import csv
-import json
+import shutil
 import subprocess
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -34,27 +36,33 @@ def _match(name: str, aliases: dict):
     return None
 
 
+def ffmpeg_exe() -> str:
+    """ffmpeg from the PATH if installed, else the binary shipped with the imageio-ffmpeg pip package."""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def probe(video: Path) -> dict:
-    """Read fps, frame count, duration, rotation and capture time with ffprobe."""
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
-         "-show_entries", "stream=avg_frame_rate,nb_read_packets,width,height:stream_side_data=rotation"
-         ":format=duration:format_tags", "-of", "json", str(video)],
-        capture_output=True, text=True, check=True).stdout
-    info = json.loads(out)
-    stream, fmt = info["streams"][0], info["format"]
-    tags = {k.lower(): v for k, v in fmt.get("tags", {}).items()}
-    num, den = stream["avg_frame_rate"].split("/")
-    fps = float(num) / float(den) if float(den) else 0.0
-    rotation = next((sd.get("rotation") for sd in stream.get("side_data_list", []) if "rotation" in sd), 0)
+    """Read fps, frame count, duration and capture time with PyAV (pip-installable, no system ffprobe)."""
+    import av
+    with av.open(str(video)) as container:
+        stream = container.streams.video[0]
+        tags = {k.lower(): v for k, v in container.metadata.items()}
+        fps = float(stream.average_rate) if stream.average_rate else 0.0
+        n_frames = stream.frames or sum(1 for pkt in container.demux(stream) if pkt.size)
+        duration = container.duration / 1_000_000 if container.duration else (n_frames / fps if fps else 0.0)
+        width, height = stream.width, stream.height
     # iPhone: "full-frame-rate-playback-intent = 0" marks a slow-motion clip. If such a clip is
     # stored at < 100 fps, it was exported with the slow-down baked in (real timing lost).
     slowmo = tags.get("com.apple.quicktime.full-frame-rate-playback-intent") == "0"
     return {
         "fps": round(fps, 3),
-        "n_frames": int(stream.get("nb_read_packets", 0)),
-        "duration_s": round(float(fmt.get("duration", 0)), 3),
-        "width": stream.get("width"), "height": stream.get("height"), "rotation": rotation,
+        "n_frames": int(n_frames),
+        "duration_s": round(duration, 3),
+        "width": width, "height": height,
         # Apple's creationdate = real capture time; creation_time can be the export time.
         "capture_time": tags.get("com.apple.quicktime.creationdate") or tags.get("creation_time"),
         "slowmo_rendered": slowmo and fps < 100,
@@ -134,7 +142,7 @@ def normalize(src: Path, dst: Path, mirror: bool = False, max_height: int = 1280
     """Apply rotation, downscale to max_height (keeps fps), mirror left-handed golfers, drop audio."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     vf = f"scale=-2:'min({max_height},ih)'" + (",hflip" if mirror else "")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vf", vf, "-an",
+    subprocess.run([ffmpeg_exe(), "-v", "error", "-y", "-i", str(src), "-vf", vf, "-an",
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(dst)],
                    check=True)
     return dst
