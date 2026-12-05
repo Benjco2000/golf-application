@@ -13,3 +13,5 @@ data/processed/
 data/out/
 *.npz
 data/uploads/
+*.egg-info/
+build/
