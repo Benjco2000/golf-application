@@ -16,7 +16,7 @@ Vidéo → normalisation → pose 2D (MediaPipe) → phases du swing → métriq
 ```bash
 git clone https://github.com/Benjco2000/golf-application && cd golf-application
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install -e ".[llm,dev]"
+pip install -e ".[llm,app,dev]"
 brew install ffmpeg        # ou apt install ffmpeg — ffmpeg/ffprobe doivent être dans le PATH
 pytest -q                  # tests unitaires
 ```
@@ -26,13 +26,20 @@ Depuis Google Drive (web) : clic droit sur `Golf/raw` → **Télécharger** → 
 pour obtenir `data/raw/face on/iron/IMG_xxxx.MOV`, `data/raw/down the line/driver/…`
 (alternative automatisable : `python -m pipeline.cli drive …`, cf. `pipeline/drive.py`).
 
-### 3. Lancer
+### 3a. Le plus simple : l'app locale
+```bash
+streamlit run app/streamlit_app.py      # s'ouvre sur http://localhost:8501
+```
+Choisir une vidéo de `data/raw` (ou en envoyer une) → **Analyser** → vidéo annotée, images clés, tableau des
+critères → coller la clé API dans la barre latérale (OpenAI ou Anthropic) → **Générer le feedback**.
+
+### 3b. En ligne de commande
 ```bash
 python -m pipeline.cli metadata             # phase 0 : data/out/metadata.csv
 python -m pipeline.cli analyze              # phases 1+2 : pose, phases, critères
 python -m pipeline.cli feedback --dry-run   # phase 3 sans LLM : écrit prompt.md
-export ANTHROPIC_API_KEY=...                # puis feedback réel :
-python -m pipeline.cli feedback             # écrit feedback.md
+export OPENAI_API_KEY=...                   # ou ANTHROPIC_API_KEY ; puis feedback réel :
+python -m pipeline.cli feedback             # écrit feedback.md (modèle : GOLF_LLM_MODEL pour changer)
 # ou tout d'un coup : python -m pipeline.cli all
 # une seule vidéo : --only face_on_iron_IMG_7244
 ```
@@ -61,6 +68,7 @@ docs/       documentation (toujours à jour, cf. CLAUDE.md)
 pipeline/   ingest, drive, pose, events, metrics, rules, analyze, overlay, feedback, cli
 rules/      criteria_catalog.yaml + seuils par club (driver / wood / iron)
 feedback/   prompt système du LLM
+app/        app locale Streamlit (test du parcours utilisateur)
 notebooks/  01_analyse_swings.py
 tests/      tests unitaires
 eval/       jeu de test et scripts d'éval   (phase 4)

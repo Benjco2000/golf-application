@@ -12,7 +12,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-llm = ["anthropic"]
+llm = ["openai", "anthropic"]
+app = ["streamlit"]
 drive = ["google-api-python-client", "google-auth"]
 dev = ["pytest"]
 

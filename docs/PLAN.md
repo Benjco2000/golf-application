@@ -32,8 +32,14 @@ Cible : usage personnel d'abord, puis application grand public.
 - ✅ Le LLM reçoit `analysis.json` enrichi (libellé, mesure, sens de l'écart) + images clés
 - ✅ Il explique **comment corriger** chaque écart (consigne, moment du swing, sensation, exercice) ; 2 axes max
 - ✅ Garde-fous dans `feedback/system_prompt_fr.md` : pas de mesure inventée, pas de statut contredit
+- ✅ Fournisseur au choix : OpenAI (défaut `gpt-6.2-sol`) ou Anthropic (`claude-sonnet-5-5`), `GOLF_LLM_MODEL` pour changer
 - ⬜ Premier essai réel avec clé API et relecture des retours
 - ⬜ Grip : jugé par le LLM visuel sur l'image d'adresse (nécessite l'adresse filmée)
+
+## Phase 3 bis — App de test locale ✅
+- ✅ `app/streamlit_app.py` : choisir/envoyer une vidéo → analyse → vidéo annotée, images clés, critères → feedback
+- Sert à tester le parcours utilisateur et le contrat `analysis.json` avant le backend et l'app mobile ;
+  ce n'est **pas** l'app finale.
 
 ## Phase 4 — Évaluation et calibration ⬜ (continue)
 - ⬜ Jeu de test annoté critère par critère (cf. `DATA.md`)

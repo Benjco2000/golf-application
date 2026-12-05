@@ -2,7 +2,7 @@
 
     python -m pipeline.cli metadata --raw data/raw --out data/out
     python -m pipeline.cli analyze  --raw data/raw --out data/out [--only <video_id>]
-    python -m pipeline.cli feedback --out data/out [--only <video_id>] [--dry-run]
+    python -m pipeline.cli feedback --out data/out [--only <video_id>] [--dry-run] [--provider openai]
     python -m pipeline.cli all      --raw data/raw --out data/out [--dry-run]
     python -m pipeline.cli drive    --folder-id <id> --raw data/raw --credentials sa.json
 """
@@ -50,7 +50,7 @@ def cmd_feedback(args) -> None:
     for d in dirs:
         if args.only and d.name not in args.only:
             continue
-        out = generate_feedback(d, dry_run=args.dry_run)
+        out = generate_feedback(d, provider=getattr(args, "provider", None), dry_run=args.dry_run)
         print(f"{d.name} → {out}")
 
 
@@ -80,6 +80,7 @@ def main() -> None:
         sp.set_defaults(fn=fn)
     sp = sub.add_parser("feedback"); common(sp, raw=False)
     sp.add_argument("--dry-run", action="store_true", help="écrit prompt.md sans appeler le LLM")
+    sp.add_argument("--provider", choices=["openai", "anthropic"], help="défaut : selon la clé API présente")
     sp.set_defaults(fn=cmd_feedback)
     sp = sub.add_parser("drive")
     sp.add_argument("--folder-id", required=True)

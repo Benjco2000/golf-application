@@ -3,8 +3,10 @@
 The LLM never judges the swing itself: statuses come from the rules engine. It receives
 analysis.json (enriched with the criteria catalog) + the key-frame sheet, and writes feedback.md.
 
-Requires ANTHROPIC_API_KEY. Model: env GOLF_LLM_MODEL (default below).
-dry_run=True writes the exact prompt (prompt.md) without calling the API.
+Providers (env GOLF_LLM_PROVIDER, or auto-detected from the API key present):
+- "anthropic" : ANTHROPIC_API_KEY, default model claude-sonnet-5-5
+- "openai"    : OPENAI_API_KEY,    default model gpt-6.2-sol (Chat Completions, image input)
+Model override: env GOLF_LLM_MODEL. dry_run=True writes the exact prompt (prompt.md) without calling the API.
 """
 from __future__ import annotations
 
@@ -15,7 +17,7 @@ from pathlib import Path
 
 from .rules import load_catalog
 
-DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "openai": "gpt-6.2-sol"}
 PROMPT_FILE = Path(__file__).resolve().parent.parent / "feedback" / "system_prompt_fr.md"
 CLUB_FR = {"driver": "driver", "wood": "bois de parcours / hybride", "iron": "fer"}
 VIEW_FR = {"face_on": "de face", "dtl": "dans l'axe (down-the-line)"}
@@ -65,7 +67,46 @@ def build_messages(analysis: dict, sheet: Path | None) -> list[dict]:
     return [{"role": "user", "content": content}]
 
 
-def generate_feedback(video_dir: Path, model: str | None = None, dry_run: bool = False) -> Path:
+def resolve_provider(provider: str | None = None) -> str:
+    provider = provider or os.environ.get("GOLF_LLM_PROVIDER")
+    if provider:
+        return provider
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return "anthropic"
+    if os.environ.get("OPENAI_API_KEY"):
+        return "openai"
+    raise RuntimeError("Aucune clé API : définir OPENAI_API_KEY ou ANTHROPIC_API_KEY (ou utiliser dry_run)")
+
+
+def _to_openai(messages: list[dict]) -> list[dict]:
+    """Convert our Anthropic-style content blocks to Chat Completions content parts."""
+    parts = []
+    for c in messages[0]["content"]:
+        if c["type"] == "text":
+            parts.append({"type": "text", "text": c["text"]})
+        else:
+            url = f"data:{c['source']['media_type']};base64,{c['source']['data']}"
+            parts.append({"type": "image_url", "image_url": {"url": url}})
+    return [{"role": "user", "content": parts}]
+
+
+def call_llm(system: str, messages: list[dict], provider: str, model: str | None = None) -> str:
+    model = model or os.environ.get("GOLF_LLM_MODEL") or DEFAULT_MODELS[provider]
+    if provider == "anthropic":
+        import anthropic
+        resp = anthropic.Anthropic().messages.create(model=model, max_tokens=2000, system=system, messages=messages)
+        return "".join(b.text for b in resp.content if b.type == "text")
+    if provider == "openai":
+        from openai import OpenAI
+        resp = OpenAI().chat.completions.create(
+            model=model, max_completion_tokens=4000,
+            messages=[{"role": "system", "content": system}] + _to_openai(messages))
+        return resp.choices[0].message.content or ""
+    raise ValueError(f"Provider inconnu : {provider}")
+
+
+def generate_feedback(video_dir: Path, provider: str | None = None, model: str | None = None,
+                      dry_run: bool = False) -> Path:
     analysis = json.loads((video_dir / "analysis.json").read_text(encoding="utf-8"))
     system = PROMPT_FILE.read_text(encoding="utf-8")
     messages = build_messages(analysis, video_dir / "sheet.jpg")
@@ -77,11 +118,7 @@ def generate_feedback(video_dir: Path, model: str | None = None, dry_run: bool =
                        encoding="utf-8")
         return out
 
-    import anthropic
-    client = anthropic.Anthropic()
-    resp = client.messages.create(model=model or os.environ.get("GOLF_LLM_MODEL", DEFAULT_MODEL),
-                                  max_tokens=2000, system=system, messages=messages)
-    text = "".join(b.text for b in resp.content if b.type == "text")
+    text = call_llm(system, messages, resolve_provider(provider), model)
     out = video_dir / "feedback.md"
     out.write_text(text, encoding="utf-8")
     return out

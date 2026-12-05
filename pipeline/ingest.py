@@ -61,6 +61,17 @@ def probe(video: Path) -> dict:
     }
 
 
+def meta_for_file(video: Path, raw_root: Path, view: View, club: ClubType,
+                  handedness: Handedness = Handedness.RIGHT) -> VideoMeta:
+    """Build the metadata of one video (used by scan() and by the local app's upload)."""
+    p = probe(video)
+    video_id = f"{view.value}_{club.value}_{video.stem}"
+    return VideoMeta(video_id=video_id, swing_id=video_id, file_name=video.name,
+                     path=str(video.relative_to(raw_root)), view=view, club=club, fps=p["fps"],
+                     n_frames=p["n_frames"], duration_s=p["duration_s"], capture_time=p["capture_time"],
+                     slowmo_rendered=p["slowmo_rendered"], handedness=handedness)
+
+
 def scan(raw_root: Path) -> tuple[list[VideoMeta], list[str]]:
     """Walk <raw_root>/<view>/<club>/ and return (metadata, warnings)."""
     metas, warnings = [], []
@@ -73,16 +84,11 @@ def scan(raw_root: Path) -> tuple[list[VideoMeta], list[str]]:
         if view is None or club is None:
             warnings.append(f"Ignorée (vue ou club non reconnu) : {rel}")
             continue
-        p = probe(video)
-        video_id = f"{view.value}_{club.value}_{video.stem}"
-        meta = VideoMeta(video_id=video_id, swing_id=video_id, file_name=video.name, path=str(rel),
-                         view=view, club=club, fps=p["fps"], n_frames=p["n_frames"],
-                         duration_s=p["duration_s"], capture_time=p["capture_time"],
-                         slowmo_rendered=p["slowmo_rendered"])
+        meta = meta_for_file(video, raw_root, view, club)
         if meta.slowmo_rendered:
-            warnings.append(f"Ralenti converti en {p['fps']:.0f} fps (timing réel perdu, tempo non évalué) : {rel}")
-        elif p["fps"] < 120:
-            warnings.append(f"Vidéo à {p['fps']:.0f} fps (< 120) : {rel}")
+            warnings.append(f"Ralenti converti en {meta.fps:.0f} fps (timing réel perdu, tempo non évalué) : {rel}")
+        elif meta.fps < 120:
+            warnings.append(f"Vidéo à {meta.fps:.0f} fps (< 120) : {rel}")
         metas.append(meta)
     return metas, warnings
 

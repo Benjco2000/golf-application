@@ -54,7 +54,7 @@ Format : date — titre · Contexte · Décision · Conséquences · Statut (`Ac
 - **Décision** : le LLM reçoit `analysis.json` enrichi du catalogue (libellé, mesure, sens de l'écart) + images clés ;
   il ne contredit jamais un statut, n'invente aucune mesure, donne 2 axes max (consigne, sensation, exercice).
   Prompt : `feedback/system_prompt_fr.md` ; modèle : variable `GOLF_LLM_MODEL` (défaut Claude Sonnet).
-- **Statut** : Active
+- **Statut** : Active (fournisseur rendu configurable le 2026-12-05, cf. ci-dessous)
 
 ## 2026-12-04 — Pose : MediaPipe, backend Tasks avec repli legacy
 - **Contexte** : MediaPipe est sous Apache 2.0 (compatible commercial) et tourne aussi sur mobile. L'API Tasks
@@ -88,3 +88,19 @@ Format : date — titre · Contexte · Décision · Conséquences · Statut (`Ac
 - **Décision** : phase 4, calibrer à la main sur un jeu annoté, puis apprendre les seuils par critère (modèles
   interprétables) et les reporter dans `rules/*.yaml`.
 - **Statut** : Active (à faire)
+
+## 2026-12-05 — LLM : OpenAI ou Anthropic, au choix
+- **Contexte** : l'utilisateur dispose d'une clé OpenAI.
+- **Décision** : `pipeline/feedback.py` gère les deux fournisseurs avec le même prompt et la même image clé.
+  Choix par `GOLF_LLM_PROVIDER` ou automatiquement selon la clé présente. Défauts : `gpt-6.2-sol` (Chat Completions,
+  entrée image) et `claude-sonnet-5-5`. Pas de paramètre `temperature` (non supporté par certains modèles récents).
+- **Conséquences** : comparer la qualité des retours des deux fournisseurs lors de la relecture (phase 3).
+- **Statut** : Active
+
+## 2026-12-05 — App de test locale en Streamlit
+- **Contexte** : la ligne de commande ne permet pas de « voir » l'analyse ; l'app mobile est encore loin.
+- **Décision** : une app Streamlit locale (`app/streamlit_app.py`) reproduit le parcours utilisateur
+  (vidéo → analyse → résultats → feedback) en appelant directement le pipeline.
+- **Conséquences** : valide l'ergonomie et le contrat `analysis.json` ; jetable, ne remplace ni le backend (phase 5)
+  ni l'app mobile (phase 6).
+- **Statut** : Active

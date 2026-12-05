@@ -12,3 +12,4 @@ data/processed/
 .ipynb_checkpoints/
 data/out/
 *.npz
+data/uploads/
